@@ -15,6 +15,7 @@ export const mainNav: NavItem[] = [
       { label: 'Follow-Up Session', href: '/readings/follow-up' },
     ],
   },
+  { label: 'ZMAN | זמן', href: '/zman' },
   { label: 'Astrology Insights', href: '/insights' },
   { label: 'Instagram', href: '/instagram' },
   { label: 'Testimonials', href: '/testimonials' },

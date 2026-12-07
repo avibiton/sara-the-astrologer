@@ -8,6 +8,7 @@ import ServicesSection from '@/components/sections/ServicesSection';
 import WhyWorkWithSara from '@/components/sections/WhyWorkWithSara';
 import AboutPreview from '@/components/sections/AboutPreview';
 import HowItWorks from '@/components/sections/HowItWorks';
+import ZmanPromoSection from '@/components/sections/ZmanPromoSection';
 import TestimonialsSection from '@/components/sections/TestimonialsSection';
 import FAQSection from '@/components/sections/FAQSection';
 import InstagramCTA from '@/components/sections/InstagramCTA';
@@ -31,6 +32,7 @@ export default function HomePage() {
       <WhyWorkWithSara />
       <AboutPreview />
       <HowItWorks />
+      <ZmanPromoSection />
       <TestimonialsSection />
       <FAQSection limit={6} />
       <InstagramCTA />

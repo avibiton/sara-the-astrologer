@@ -1,0 +1,16 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { promoCodes } from '@/lib/zman-db';
+
+export async function POST(req: NextRequest) {
+  try {
+    const { code, package: pkg } = await req.json();
+    if (!code) return NextResponse.json({ valid: false, error: 'No code provided' });
+
+    const promo = promoCodes.validate(code, pkg);
+    if (!promo) return NextResponse.json({ valid: false, error: 'Invalid or expired code' });
+
+    return NextResponse.json({ valid: true, discountPercent: promo.discountPercent });
+  } catch {
+    return NextResponse.json({ valid: false, error: 'Server error' }, { status: 500 });
+  }
+}
