@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { enrollments, saveUploadedFile } from '@/lib/zman-db';
+import { enrollments } from '@/lib/zman-db';
 import { sendPaymentScreenshotNotification } from '@/lib/zman-email';
 
 export async function POST(req: NextRequest) {
@@ -13,15 +13,18 @@ export async function POST(req: NextRequest) {
     const enrollment = await enrollments.get(enrollmentId);
     if (!enrollment) return NextResponse.json({ error: 'Enrollment not found' }, { status: 404 });
 
-    let screenshotPath: string | undefined;
+    let screenshotData: string | undefined;
+    let screenshotMime: string | undefined;
+
     if (file && file.size > 0) {
       const buffer = Buffer.from(await file.arrayBuffer());
-      screenshotPath = await saveUploadedFile(buffer, file.name);
+      screenshotData = buffer.toString('base64');
+      screenshotMime = file.type || 'image/jpeg';
     }
 
     await enrollments.update(enrollmentId, {
       status: 'pending_confirmation',
-      paymentScreenshotPath: screenshotPath,
+      ...(screenshotData ? { paymentScreenshotData: screenshotData, paymentScreenshotMime: screenshotMime } : {}),
     });
 
     const updated = await enrollments.get(enrollmentId);

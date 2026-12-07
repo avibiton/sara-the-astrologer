@@ -52,6 +52,7 @@ export default function ZmanAdminDashboard({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [screenshotId, setScreenshotId] = useState<string | null>(null);
 
   async function updateEnrollmentStatus(id: string, status: ZmanStatus) {
     setUpdating(id);
@@ -224,6 +225,29 @@ export default function ZmanAdminDashboard({
         </div>
       )}
 
+      {/* Screenshot Modal */}
+      {screenshotId && (
+        <div
+          className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
+          onClick={() => setScreenshotId(null)}
+        >
+          <div className="relative max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => setScreenshotId(null)}
+              className="absolute -top-8 right-0 text-[#6B5A80] text-xs tracking-[0.2em] uppercase hover:text-[#B8A8C7]"
+            >
+              Close ✕
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/admin/zman/screenshot?id=${screenshotId}`}
+              alt="Payment screenshot"
+              className="w-full max-h-[80vh] object-contain border border-[#CBAA68]/20"
+            />
+          </div>
+        </div>
+      )}
+
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -343,6 +367,17 @@ export default function ZmanAdminDashboard({
                               {e.promoCode && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Promo</span><span className="text-[#F6F0E7]">{e.promoCode} ({e.discountPercent}%)</span></div>}
                               {e.paymentConfirmedAt && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Confirmed</span><span className="text-[#F6F0E7]">{fmt(e.paymentConfirmedAt)}</span></div>}
                               {e.notes && <div className="col-span-2"><span className="text-[#6B5A80] block uppercase tracking-widest">Notes</span><span className="text-[#F6F0E7]">{e.notes}</span></div>}
+                              {e.paymentScreenshotData && (
+                                <div>
+                                  <span className="text-[#6B5A80] block uppercase tracking-widest mb-1">Payment Screenshot</span>
+                                  <button
+                                    onClick={() => setScreenshotId(e.id)}
+                                    className="px-3 py-1 border border-[#CBAA68]/30 text-[#CBAA68] text-[10px] tracking-[0.15em] uppercase hover:bg-[#CBAA68]/10 transition-all"
+                                  >
+                                    View Screenshot
+                                  </button>
+                                </div>
+                              )}
                               <div><span className="text-[#6B5A80] block uppercase tracking-widest">ID</span><span className="text-[#4A3D5C] font-mono">{e.id}</span></div>
                             </div>
                           </td>

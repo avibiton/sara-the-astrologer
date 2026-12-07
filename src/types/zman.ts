@@ -19,6 +19,8 @@ export interface ZmanEnrollment {
   whatsappNumber?: string;
   status: ZmanStatus;
   paymentScreenshotPath?: string;
+  paymentScreenshotData?: string;
+  paymentScreenshotMime?: string;
   paymentConfirmedAt?: string;
   activeSince?: string;
   renewalDate?: string;
