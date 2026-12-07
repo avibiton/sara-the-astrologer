@@ -27,6 +27,7 @@ const ZELLE_NAME = 'Sara Wigle';
 export default function ZmanEnrollForm() {
   const params = useSearchParams();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [hasScreenshot, setHasScreenshot] = useState(false);
 
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<FormData>({
@@ -429,6 +430,7 @@ export default function ZmanEnrollForm() {
                   ref={fileRef}
                   type="file"
                   accept="image/*,.pdf"
+                  onChange={(e) => setHasScreenshot(!!e.target.files?.length)}
                   className="w-full text-[#B8A8C7] text-sm file:mr-4 file:py-2 file:px-4 file:border file:border-[#CBAA68]/40 file:text-[#CBAA68] file:text-xs file:tracking-[0.15em] file:uppercase file:bg-transparent file:cursor-pointer hover:file:bg-[#CBAA68]/10"
                 />
               </div>
@@ -443,7 +445,7 @@ export default function ZmanEnrollForm() {
           <button
             type="button"
             onClick={handlePaymentUpload}
-            disabled={submitting || (finalPrice !== null && finalPrice > 0 && !fileRef.current?.files?.length)}
+            disabled={submitting || (finalPrice !== null && finalPrice > 0 && !hasScreenshot)}
             className="w-full py-4 bg-gradient-to-r from-[#CBAA68] to-[#E2C88C] text-[#090A1A] text-[11px] tracking-[0.25em] uppercase font-semibold hover:from-[#E2C88C] hover:to-[#CBAA68] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             {submitting ? 'Submitting…' : finalPrice === 0 ? 'Confirm Enrollment' : 'Submit Payment Screenshot'}
