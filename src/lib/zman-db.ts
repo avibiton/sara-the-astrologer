@@ -2,9 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import type { ZmanEnrollment, ZmanGift, ZmanPromoCode } from '@/types/zman';
 
-// Data is stored in zman-data/ at project root (gitignored — private client data)
-// For Vercel production: replace with Vercel KV, Supabase, or Neon Postgres
-const DATA_DIR = path.join(process.cwd(), 'zman-data');
+// On Vercel, only /tmp is writable. Local dev uses zman-data/ at project root.
+const DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'zman-data')
+  : path.join(process.cwd(), 'zman-data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 
 function ensureDirs() {
