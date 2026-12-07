@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ZmanEnrollment, ZmanGift, ZmanStatus } from '@/types/zman';
 import { ZMAN_PACKAGES } from '@/data/zman';
@@ -139,9 +139,8 @@ export default function ZmanAdminDashboard({
                     <tr><td colSpan={7} className="text-center py-12 text-[#4A3D5C]">No enrollments yet</td></tr>
                   )}
                   {enrollments.map((e) => (
-                    <>
+                    <React.Fragment key={e.id}>
                       <tr
-                        key={e.id}
                         className="border-b border-[#CBAA68]/5 hover:bg-[#CBAA68]/3 cursor-pointer"
                         onClick={() => setExpandedId(expandedId === e.id ? null : e.id)}
                       >
@@ -175,7 +174,7 @@ export default function ZmanAdminDashboard({
                         </td>
                       </tr>
                       {expandedId === e.id && (
-                        <tr key={`${e.id}-detail`} className="bg-[#0A0918]">
+                        <tr className="bg-[#0A0918]">
                           <td colSpan={7} className="px-6 py-4">
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                               <div><span className="text-[#6B5A80] block uppercase tracking-widest">Birth Date</span><span className="text-[#F6F0E7]">{e.birthDate}</span></div>
@@ -189,7 +188,7 @@ export default function ZmanAdminDashboard({
                           </td>
                         </tr>
                       )}
-                    </>
+                    </React.Fragment>
                   ))}
                 </tbody>
               </table>
