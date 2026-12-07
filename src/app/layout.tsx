@@ -3,7 +3,6 @@ import { Cormorant_Garamond, Inter } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import MobileBookingBar from '@/components/layout/MobileBookingBar';
 import ScrollToTop from '@/components/ui/ScrollToTop';
 import ScrollToTopOnNav from '@/components/ui/ScrollToTopOnNav';
 import { brand } from '@/data/brand';
@@ -72,7 +71,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ScrollToTopOnNav />
         <Header />
         <main id="main-content">{children}</main>
-        <MobileBookingBar />
         <ScrollToTop />
         <Footer />
       </body>
