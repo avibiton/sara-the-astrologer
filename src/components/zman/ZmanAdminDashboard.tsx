@@ -367,7 +367,7 @@ export default function ZmanAdminDashboard({
                               {e.promoCode && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Promo</span><span className="text-[#F6F0E7]">{e.promoCode} ({e.discountPercent}%)</span></div>}
                               {e.paymentConfirmedAt && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Confirmed</span><span className="text-[#F6F0E7]">{fmt(e.paymentConfirmedAt)}</span></div>}
                               {e.notes && <div className="col-span-2"><span className="text-[#6B5A80] block uppercase tracking-widest">Notes</span><span className="text-[#F6F0E7]">{e.notes}</span></div>}
-                              {e.paymentScreenshotData && (
+                              {(e.paymentScreenshotData || e.paymentScreenshotPath) && (
                                 <div>
                                   <span className="text-[#6B5A80] block uppercase tracking-widest mb-1">Payment Screenshot</span>
                                   <button
