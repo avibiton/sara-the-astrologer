@@ -2,6 +2,11 @@ import { db } from '@/lib/firebase';
 import type { ZmanEnrollment, ZmanGift, ZmanPromoCode } from '@/types/zman';
 import { FieldValue } from 'firebase-admin/firestore';
 
+// Firestore rejects undefined values — strip them before writing
+function clean<T extends object>(obj: T): T {
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
+}
+
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
@@ -18,7 +23,7 @@ export const enrollments = {
   },
   async create(data: Omit<ZmanEnrollment, 'id' | 'createdAt'>): Promise<ZmanEnrollment> {
     const record: ZmanEnrollment = { id: generateId(), createdAt: new Date().toISOString(), ...data };
-    await db.collection('enrollments').doc(record.id).set(record);
+    await db.collection('enrollments').doc(record.id).set(clean(record));
     return record;
   },
   async update(id: string, patch: Partial<ZmanEnrollment>): Promise<ZmanEnrollment | null> {
@@ -47,7 +52,7 @@ export const gifts = {
   },
   async create(data: Omit<ZmanGift, 'id' | 'createdAt'>): Promise<ZmanGift> {
     const record: ZmanGift = { id: generateId(), createdAt: new Date().toISOString(), ...data };
-    await db.collection('gifts').doc(record.id).set(record);
+    await db.collection('gifts').doc(record.id).set(clean(record));
     return record;
   },
   async update(id: string, patch: Partial<ZmanGift>): Promise<ZmanGift | null> {
