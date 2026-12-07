@@ -6,7 +6,7 @@ export const ZMAN_PACKAGES: ZmanPackageConfig[] = [
     name: 'Monthly',
     hebrewName: 'חודשי',
     durationMonths: 1,
-    price: 99,
+    price: 79,
     description: 'A personalized monthly forecast delivered each Rosh Chodesh cycle, tailored to your natal chart.',
     highlights: [
       'Personalized natal chart analysis',
@@ -20,7 +20,7 @@ export const ZMAN_PACKAGES: ZmanPackageConfig[] = [
     name: '3-Month',
     hebrewName: 'רבעון',
     durationMonths: 3,
-    price: 270,
+    price: 210,
     description: 'Three months of consistent, soul-centered forecasts — a deeper look at your seasonal rhythms.',
     highlights: [
       'Everything in Monthly',
@@ -35,12 +35,12 @@ export const ZMAN_PACKAGES: ZmanPackageConfig[] = [
     name: 'Annual',
     hebrewName: 'שנתי',
     durationMonths: 12,
-    price: 990,
+    price: 699,
     description: 'A full year of monthly wisdom — the most committed and transformative ZMAN experience.',
     highlights: [
       'Everything in Monthly',
       'Year-ahead overview included',
-      'Save $198 vs monthly billing',
+      'Save $249 vs monthly billing',
       'Single annual invoice',
     ],
     badge: 'Best Value',
