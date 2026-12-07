@@ -28,6 +28,14 @@ function fmt(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+type EditForm = {
+  name: string;
+  email: string;
+  package: string;
+  status: ZmanStatus;
+  notes: string;
+};
+
 export default function ZmanAdminDashboard({
   enrollments: initialEnrollments,
   gifts: initialGifts,
@@ -41,6 +49,9 @@ export default function ZmanAdminDashboard({
   const [tab, setTab] = useState<'enrollments' | 'gifts'>('enrollments');
   const [updating, setUpdating] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<EditForm | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   async function updateEnrollmentStatus(id: string, status: ZmanStatus) {
     setUpdating(id);
@@ -53,6 +64,41 @@ export default function ZmanAdminDashboard({
     if (data.success) {
       setEnrollments((prev) => prev.map((e) => (e.id === id ? data.enrollment : e)));
     }
+    setUpdating(null);
+  }
+
+  function openEdit(e: ZmanEnrollment) {
+    setEditingId(e.id);
+    setEditForm({ name: e.name, email: e.email, package: e.package, status: e.status, notes: e.notes ?? '' });
+    setExpandedId(null);
+  }
+
+  async function saveEdit() {
+    if (!editingId || !editForm) return;
+    setUpdating(editingId);
+    const res = await fetch('/api/admin/zman/enrollments', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: editingId, ...editForm }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setEnrollments((prev) => prev.map((e) => (e.id === editingId ? data.enrollment : e)));
+    }
+    setUpdating(null);
+    setEditingId(null);
+    setEditForm(null);
+  }
+
+  async function deleteEnrollment(id: string) {
+    setUpdating(id);
+    await fetch('/api/admin/zman/enrollments', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    setEnrollments((prev) => prev.filter((e) => e.id !== id));
+    setDeleteConfirmId(null);
     setUpdating(null);
   }
 
@@ -78,7 +124,106 @@ export default function ZmanAdminDashboard({
 
   return (
     <div className="min-h-screen bg-[#090A1A] p-6">
-      {/* Header */}
+      {/* Edit Modal */}
+      {editingId && editForm && (
+        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#0A0918] border border-[#CBAA68]/20 w-full max-w-md p-6">
+            <h2 className="text-[#F6F0E7] text-lg font-light mb-6" style={{ fontFamily: 'var(--font-cormorant), serif' }}>
+              Edit Enrollment
+            </h2>
+            <div className="space-y-4">
+              {[
+                { label: 'Name', key: 'name' as const, type: 'text' },
+                { label: 'Email', key: 'email' as const, type: 'email' },
+              ].map(({ label, key, type }) => (
+                <div key={key}>
+                  <label className="block text-[#6B5A80] text-xs tracking-widest uppercase mb-1">{label}</label>
+                  <input
+                    type={type}
+                    value={editForm[key]}
+                    onChange={(e) => setEditForm((f) => f ? { ...f, [key]: e.target.value } : f)}
+                    className="w-full bg-[#090A1A] border border-[#CBAA68]/20 text-[#F6F0E7] px-3 py-2 text-sm focus:outline-none focus:border-[#CBAA68]/50"
+                  />
+                </div>
+              ))}
+              <div>
+                <label className="block text-[#6B5A80] text-xs tracking-widest uppercase mb-1">Package</label>
+                <select
+                  value={editForm.package}
+                  onChange={(e) => setEditForm((f) => f ? { ...f, package: e.target.value } : f)}
+                  className="w-full bg-[#090A1A] border border-[#CBAA68]/20 text-[#F6F0E7] px-3 py-2 text-sm focus:outline-none focus:border-[#CBAA68]/50"
+                >
+                  {ZMAN_PACKAGES.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name} — ${p.price}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[#6B5A80] text-xs tracking-widest uppercase mb-1">Status</label>
+                <select
+                  value={editForm.status}
+                  onChange={(e) => setEditForm((f) => f ? { ...f, status: e.target.value as ZmanStatus } : f)}
+                  className="w-full bg-[#090A1A] border border-[#CBAA68]/20 text-[#F6F0E7] px-3 py-2 text-sm focus:outline-none focus:border-[#CBAA68]/50"
+                >
+                  {Object.entries(STATUS_LABELS).map(([val, label]) => (
+                    <option key={val} value={val}>{label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[#6B5A80] text-xs tracking-widest uppercase mb-1">Notes</label>
+                <textarea
+                  value={editForm.notes}
+                  onChange={(e) => setEditForm((f) => f ? { ...f, notes: e.target.value } : f)}
+                  rows={3}
+                  className="w-full bg-[#090A1A] border border-[#CBAA68]/20 text-[#F6F0E7] px-3 py-2 text-sm focus:outline-none focus:border-[#CBAA68]/50 resize-none"
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => { setEditingId(null); setEditForm(null); }}
+                className="flex-1 py-2 border border-[#CBAA68]/20 text-[#6B5A80] text-xs tracking-[0.15em] uppercase hover:text-[#B8A8C7] transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={saveEdit}
+                disabled={updating === editingId}
+                className="flex-1 py-2 bg-[#CBAA68]/10 border border-[#CBAA68]/40 text-[#CBAA68] text-xs tracking-[0.15em] uppercase hover:bg-[#CBAA68]/20 disabled:opacity-50 transition-all"
+              >
+                {updating === editingId ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmId && (
+        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#0A0918] border border-red-500/20 w-full max-w-sm p-6 text-center">
+            <p className="text-[#F6F0E7] mb-2">Remove this enrollment?</p>
+            <p className="text-[#6B5A80] text-xs mb-6">This cannot be undone.</p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setDeleteConfirmId(null)}
+                className="flex-1 py-2 border border-[#CBAA68]/20 text-[#6B5A80] text-xs tracking-[0.15em] uppercase hover:text-[#B8A8C7] transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => deleteEnrollment(deleteConfirmId)}
+                disabled={updating === deleteConfirmId}
+                className="flex-1 py-2 bg-red-900/30 border border-red-500/40 text-red-400 text-xs tracking-[0.15em] uppercase hover:bg-red-900/50 disabled:opacity-50 transition-all"
+              >
+                {updating === deleteConfirmId ? 'Removing…' : 'Remove'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -153,24 +298,38 @@ export default function ZmanAdminDashboard({
                           {STATUS_LABELS[e.status]}
                         </td>
                         <td className="px-4 py-3">
-                          {e.status === 'pending_confirmation' && (
+                          <div className="flex items-center gap-2" onClick={(ev) => ev.stopPropagation()}>
+                            {e.status === 'pending_confirmation' && (
+                              <button
+                                onClick={() => updateEnrollmentStatus(e.id, 'active')}
+                                disabled={updating === e.id}
+                                className="px-3 py-1 bg-green-900/40 border border-green-500/40 text-green-400 text-[10px] tracking-[0.15em] uppercase hover:bg-green-900/60 disabled:opacity-50 transition-all"
+                              >
+                                {updating === e.id ? '…' : 'Confirm ✓'}
+                              </button>
+                            )}
+                            {e.status === 'active' && (
+                              <button
+                                onClick={() => updateEnrollmentStatus(e.id, 'cancelled')}
+                                disabled={updating === e.id}
+                                className="px-3 py-1 bg-red-900/20 border border-red-500/20 text-red-400 text-[10px] tracking-[0.15em] uppercase hover:bg-red-900/40 disabled:opacity-50 transition-all"
+                              >
+                                {updating === e.id ? '…' : 'Cancel'}
+                              </button>
+                            )}
                             <button
-                              onClick={(ev) => { ev.stopPropagation(); updateEnrollmentStatus(e.id, 'active'); }}
-                              disabled={updating === e.id}
-                              className="px-3 py-1 bg-green-900/40 border border-green-500/40 text-green-400 text-[10px] tracking-[0.15em] uppercase hover:bg-green-900/60 disabled:opacity-50 transition-all"
+                              onClick={() => openEdit(e)}
+                              className="px-3 py-1 border border-[#CBAA68]/20 text-[#CBAA68] text-[10px] tracking-[0.15em] uppercase hover:bg-[#CBAA68]/10 transition-all"
                             >
-                              {updating === e.id ? '…' : 'Confirm ✓'}
+                              Edit
                             </button>
-                          )}
-                          {e.status === 'active' && (
                             <button
-                              onClick={(ev) => { ev.stopPropagation(); updateEnrollmentStatus(e.id, 'cancelled'); }}
-                              disabled={updating === e.id}
-                              className="px-3 py-1 bg-red-900/20 border border-red-500/20 text-red-400 text-[10px] tracking-[0.15em] uppercase hover:bg-red-900/40 disabled:opacity-50 transition-all"
+                              onClick={() => setDeleteConfirmId(e.id)}
+                              className="px-3 py-1 border border-red-500/20 text-red-400/60 text-[10px] tracking-[0.15em] uppercase hover:bg-red-900/20 hover:text-red-400 transition-all"
                             >
-                              {updating === e.id ? '…' : 'Cancel'}
+                              ✕
                             </button>
-                          )}
+                          </div>
                         </td>
                       </tr>
                       {expandedId === e.id && (
@@ -183,6 +342,7 @@ export default function ZmanAdminDashboard({
                               <div><span className="text-[#6B5A80] block uppercase tracking-widest">Delivery</span><span className="text-[#F6F0E7]">{e.deliveryFormat === 'whatsapp' ? `WhatsApp: ${e.whatsappNumber}` : 'Email PDF'}</span></div>
                               {e.promoCode && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Promo</span><span className="text-[#F6F0E7]">{e.promoCode} ({e.discountPercent}%)</span></div>}
                               {e.paymentConfirmedAt && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Confirmed</span><span className="text-[#F6F0E7]">{fmt(e.paymentConfirmedAt)}</span></div>}
+                              {e.notes && <div className="col-span-2"><span className="text-[#6B5A80] block uppercase tracking-widest">Notes</span><span className="text-[#F6F0E7]">{e.notes}</span></div>}
                               <div><span className="text-[#6B5A80] block uppercase tracking-widest">ID</span><span className="text-[#4A3D5C] font-mono">{e.id}</span></div>
                             </div>
                           </td>
@@ -239,13 +399,6 @@ export default function ZmanAdminDashboard({
             </div>
           </div>
         )}
-
-        <div className="mt-8 p-4 border border-[#CBAA68]/5 bg-[#0A0918]">
-          <p className="text-[#4A3D5C] text-xs">
-            <strong className="text-[#6B5A80]">Note:</strong> Data is stored locally in <code>zman-data/</code> at the project root.
-            For cloud deployment, configure a database via <code>ZMAN_DB_URL</code>. Uploaded payment screenshots are in <code>zman-data/uploads/</code>.
-          </p>
-        </div>
       </div>
     </div>
   );

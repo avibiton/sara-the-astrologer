@@ -30,9 +30,16 @@ export const enrollments = {
     const ref = db.collection('enrollments').doc(id);
     const doc = await ref.get();
     if (!doc.exists) return null;
-    await ref.update(patch as Record<string, unknown>);
+    await ref.update(clean(patch) as Record<string, unknown>);
     const updated = await ref.get();
     return updated.data() as ZmanEnrollment;
+  },
+  async delete(id: string): Promise<boolean> {
+    const ref = db.collection('enrollments').doc(id);
+    const doc = await ref.get();
+    if (!doc.exists) return false;
+    await ref.delete();
+    return true;
   },
 };
 
