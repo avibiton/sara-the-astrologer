@@ -41,7 +41,7 @@ export default function ZmanEnrollForm() {
     promoCode: params.get('promo') || '',
     giftCode: params.get('gift') || '',
   });
-  const [promoStatus, setPromoStatus] = useState<{ valid: boolean; discount: number; msg: string } | null>(null);
+  const [promoStatus, setPromoStatus] = useState<{ valid: boolean; discount: number; fixedPrice?: number; msg: string } | null>(null);
   const [enrollmentId, setEnrollmentId] = useState<string | null>(null);
   const [finalPrice, setFinalPrice] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -63,7 +63,10 @@ export default function ZmanEnrollForm() {
     });
     const data = await res.json();
     if (data.valid) {
-      setPromoStatus({ valid: true, discount: data.discountPercent, msg: `${data.discountPercent}% discount applied` });
+      const msg = data.fixedPrice !== undefined
+        ? `Special price applied: $${data.fixedPrice}`
+        : `${data.discountPercent}% discount applied`;
+      setPromoStatus({ valid: true, discount: data.discountPercent, fixedPrice: data.fixedPrice, msg });
     } else {
       setPromoStatus({ valid: false, discount: 0, msg: 'Invalid or expired code' });
     }
@@ -72,6 +75,7 @@ export default function ZmanEnrollForm() {
   function computePrice(): number {
     if (!selectedPkg) return 0;
     if (form.giftCode) return 0;
+    if (promoStatus?.valid && promoStatus.fixedPrice !== undefined) return promoStatus.fixedPrice;
     const disc = promoStatus?.valid ? promoStatus.discount : 0;
     return Math.round(selectedPkg.price * (1 - disc / 100));
   }

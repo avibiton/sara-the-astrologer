@@ -89,12 +89,11 @@ export const gifts = {
   },
 };
 
-// Promo codes — also seeded from ZMAN_PROMO_CODES env var
+// Promo codes — seeded from ZMAN_PROMO_CODES and ZMAN_EXISTING_CLIENT_CODE env vars
 export const promoCodes = {
   all(): ZmanPromoCode[] {
     const filePromos = readFile<ZmanPromoCode>('promo_codes');
-    const envPromos = parseEnvPromoCodes();
-    // Merge: env codes override file codes with same code
+    const envPromos = [...parseEnvPromoCodes(), ...parseExistingClientCode()];
     const map = new Map<string, ZmanPromoCode>();
     for (const p of filePromos) map.set(p.code.toUpperCase(), p);
     for (const p of envPromos) map.set(p.code.toUpperCase(), { ...(map.get(p.code.toUpperCase()) ?? {}), ...p });
@@ -140,6 +139,29 @@ function parseEnvPromoCodes(): ZmanPromoCode[] {
       active: true,
     };
   }).filter((p) => p.code && !isNaN(p.discountPercent));
+}
+
+// Parse ZMAN_EXISTING_CLIENT_CODE env var — format: "CODENAME:monthly=79,quarterly=210"
+// Creates a code with per-package fixed prices (not percentage-based)
+function parseExistingClientCode(): ZmanPromoCode[] {
+  const raw = process.env.ZMAN_EXISTING_CLIENT_CODE;
+  if (!raw) return [];
+  const [code, pricesPart] = raw.trim().split(':');
+  if (!code || !pricesPart) return [];
+  const fixedPrices: Partial<Record<'monthly' | 'quarterly' | 'annual', number>> = {};
+  for (const entry of pricesPart.split(',')) {
+    const [pkg, price] = entry.split('=');
+    if (pkg && price) fixedPrices[pkg as 'monthly' | 'quarterly' | 'annual'] = parseInt(price, 10);
+  }
+  return [{
+    code: code.toUpperCase(),
+    discountPercent: 0,
+    fixedPrices,
+    validPackages: Object.keys(fixedPrices) as ('monthly' | 'quarterly' | 'annual')[],
+    usedCount: 0,
+    active: true,
+    description: 'Existing client discount',
+  }];
 }
 
 // File upload helper

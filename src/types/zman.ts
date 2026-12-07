@@ -48,6 +48,7 @@ export interface ZmanGift {
 export interface ZmanPromoCode {
   code: string;
   discountPercent: number;
+  fixedPrices?: Partial<Record<ZmanPackage, number>>;
   validPackages: ZmanPackage[] | 'all';
   maxUses?: number;
   usedCount: number;

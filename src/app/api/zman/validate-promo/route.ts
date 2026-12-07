@@ -9,7 +9,8 @@ export async function POST(req: NextRequest) {
     const promo = promoCodes.validate(code, pkg);
     if (!promo) return NextResponse.json({ valid: false, error: 'Invalid or expired code' });
 
-    return NextResponse.json({ valid: true, discountPercent: promo.discountPercent });
+    const fixedPrice = pkg && promo.fixedPrices ? promo.fixedPrices[pkg as 'monthly' | 'quarterly' | 'annual'] : undefined;
+    return NextResponse.json({ valid: true, discountPercent: promo.discountPercent, fixedPrice });
   } catch {
     return NextResponse.json({ valid: false, error: 'Server error' }, { status: 500 });
   }

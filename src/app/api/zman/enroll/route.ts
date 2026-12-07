@@ -17,17 +17,21 @@ export async function POST(req: NextRequest) {
     if (!pkgConfig) return NextResponse.json({ error: 'Invalid package' }, { status: 400 });
 
     let discountPercent = 0;
+    let finalPrice = pkgConfig.price;
+
     if (promoCode) {
       const promo = promoCodes.validate(promoCode, pkg);
       if (promo) {
         discountPercent = promo.discountPercent;
+        // Use fixed price if set for this package, else apply percentage
+        const fixedPrice = promo.fixedPrices?.[pkg as 'monthly' | 'quarterly' | 'annual'];
+        finalPrice = fixedPrice !== undefined ? fixedPrice : Math.round(pkgConfig.price * (1 - discountPercent / 100));
         promoCodes.incrementUsage(promoCode);
       }
     }
 
     // Gift codes give 100% discount
-    const finalDiscount = giftCode ? 100 : discountPercent;
-    const finalPrice = Math.round(pkgConfig.price * (1 - finalDiscount / 100));
+    if (giftCode) finalPrice = 0;
 
     const enrollment = enrollments.create({
       name,
