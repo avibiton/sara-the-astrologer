@@ -20,20 +20,18 @@ export async function POST(req: NextRequest) {
     let finalPrice = pkgConfig.price;
 
     if (promoCode) {
-      const promo = promoCodes.validate(promoCode, pkg);
+      const promo = await promoCodes.validate(promoCode, pkg);
       if (promo) {
         discountPercent = promo.discountPercent;
-        // Use fixed price if set for this package, else apply percentage
         const fixedPrice = promo.fixedPrices?.[pkg as 'monthly' | 'quarterly' | 'annual'];
         finalPrice = fixedPrice !== undefined ? fixedPrice : Math.round(pkgConfig.price * (1 - discountPercent / 100));
-        promoCodes.incrementUsage(promoCode);
+        await promoCodes.incrementUsage(promoCode);
       }
     }
 
-    // Gift codes give 100% discount
     if (giftCode) finalPrice = 0;
 
-    const enrollment = enrollments.create({
+    const enrollment = await enrollments.create({
       name,
       email,
       birthDate,
@@ -49,7 +47,6 @@ export async function POST(req: NextRequest) {
       status: finalPrice === 0 ? 'pending_confirmation' : 'pending_payment',
     });
 
-    // Fire emails — don't block on failure
     sendEnrollmentNotification(enrollment).catch(console.error);
     sendEnrollmentConfirmation(enrollment).catch(console.error);
 

@@ -23,17 +23,17 @@ export async function POST(req: NextRequest) {
 
     let discountPercent = 0;
     if (promoCode) {
-      const promo = promoCodes.validate(promoCode, pkg);
+      const promo = await promoCodes.validate(promoCode, pkg);
       if (promo) {
         discountPercent = promo.discountPercent;
-        promoCodes.incrementUsage(promoCode);
+        await promoCodes.incrementUsage(promoCode);
       }
     }
 
     const finalPrice = Math.round(pkgConfig.price * (1 - discountPercent / 100));
     const giftCode = generateGiftCode();
 
-    const gift = gifts.create({
+    const gift = await gifts.create({
       purchaserName,
       purchaserEmail,
       recipientName,

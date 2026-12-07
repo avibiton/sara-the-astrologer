@@ -9,7 +9,7 @@ function isAuthenticated(req: NextRequest): boolean {
 
 export async function GET(req: NextRequest) {
   if (!isAuthenticated(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  return NextResponse.json({ gifts: gifts.all() });
+  return NextResponse.json({ gifts: await gifts.all() });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -18,10 +18,9 @@ export async function PATCH(req: NextRequest) {
   const { id, status } = await req.json();
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
 
-  const updated = gifts.update(id, { status });
+  const updated = await gifts.update(id, { status });
   if (!updated) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  // Send gift certificate when payment confirmed
   if (status === 'sent') {
     sendGiftCertificate(updated).catch(console.error);
   }

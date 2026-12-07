@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
 
     if (!enrollmentId) return NextResponse.json({ error: 'Missing enrollmentId' }, { status: 400 });
 
-    const enrollment = enrollments.get(enrollmentId);
+    const enrollment = await enrollments.get(enrollmentId);
     if (!enrollment) return NextResponse.json({ error: 'Enrollment not found' }, { status: 404 });
 
     let screenshotPath: string | undefined;
@@ -19,13 +19,13 @@ export async function POST(req: NextRequest) {
       screenshotPath = await saveUploadedFile(buffer, file.name);
     }
 
-    enrollments.update(enrollmentId, {
+    await enrollments.update(enrollmentId, {
       status: 'pending_confirmation',
       paymentScreenshotPath: screenshotPath,
     });
 
-    const updated = enrollments.get(enrollmentId)!;
-    sendPaymentScreenshotNotification(updated).catch(console.error);
+    const updated = await enrollments.get(enrollmentId);
+    if (updated) sendPaymentScreenshotNotification(updated).catch(console.error);
 
     return NextResponse.json({ success: true });
   } catch (err) {

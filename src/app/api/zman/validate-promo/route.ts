@@ -6,7 +6,7 @@ export async function POST(req: NextRequest) {
     const { code, package: pkg } = await req.json();
     if (!code) return NextResponse.json({ valid: false, error: 'No code provided' });
 
-    const promo = promoCodes.validate(code, pkg);
+    const promo = await promoCodes.validate(code, pkg);
     if (!promo) return NextResponse.json({ valid: false, error: 'Invalid or expired code' });
 
     const fixedPrice = pkg && promo.fixedPrices ? promo.fixedPrices[pkg as 'monthly' | 'quarterly' | 'annual'] : undefined;

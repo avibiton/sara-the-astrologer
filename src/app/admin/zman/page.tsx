@@ -17,8 +17,8 @@ export default async function AdminZmanPage() {
     redirect('/admin/zman/login');
   }
 
-  const allEnrollments = enrollments.all();
-  const allGifts = gifts.all();
+  const allEnrollments = await enrollments.all();
+  const allGifts = await gifts.all();
 
   return <ZmanAdminDashboard enrollments={allEnrollments} gifts={allGifts} />;
 }

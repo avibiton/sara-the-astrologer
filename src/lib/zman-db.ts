@@ -1,33 +1,6 @@
-import fs from 'fs';
-import path from 'path';
+import { db } from '@/lib/firebase';
 import type { ZmanEnrollment, ZmanGift, ZmanPromoCode } from '@/types/zman';
-
-// On Vercel, only /tmp is writable. Local dev uses zman-data/ at project root.
-const DATA_DIR = process.env.VERCEL
-  ? path.join('/tmp', 'zman-data')
-  : path.join(process.cwd(), 'zman-data');
-const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
-
-function ensureDirs() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-}
-
-function readFile<T>(name: string): T[] {
-  ensureDirs();
-  const file = path.join(DATA_DIR, `${name}.json`);
-  if (!fs.existsSync(file)) return [];
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf-8'));
-  } catch {
-    return [];
-  }
-}
-
-function writeFile<T>(name: string, data: T[]): void {
-  ensureDirs();
-  fs.writeFileSync(path.join(DATA_DIR, `${name}.json`), JSON.stringify(data, null, 2));
-}
+import { FieldValue } from 'firebase-admin/firestore';
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -35,73 +8,71 @@ function generateId(): string {
 
 // Enrollments
 export const enrollments = {
-  all(): ZmanEnrollment[] {
-    return readFile<ZmanEnrollment>('enrollments').sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+  async all(): Promise<ZmanEnrollment[]> {
+    const snap = await db.collection('enrollments').orderBy('createdAt', 'desc').get();
+    return snap.docs.map((d) => d.data() as ZmanEnrollment);
   },
-  get(id: string): ZmanEnrollment | undefined {
-    return readFile<ZmanEnrollment>('enrollments').find((e) => e.id === id);
+  async get(id: string): Promise<ZmanEnrollment | undefined> {
+    const doc = await db.collection('enrollments').doc(id).get();
+    return doc.exists ? (doc.data() as ZmanEnrollment) : undefined;
   },
-  create(data: Omit<ZmanEnrollment, 'id' | 'createdAt'>): ZmanEnrollment {
-    const list = readFile<ZmanEnrollment>('enrollments');
+  async create(data: Omit<ZmanEnrollment, 'id' | 'createdAt'>): Promise<ZmanEnrollment> {
     const record: ZmanEnrollment = { id: generateId(), createdAt: new Date().toISOString(), ...data };
-    list.push(record);
-    writeFile('enrollments', list);
+    await db.collection('enrollments').doc(record.id).set(record);
     return record;
   },
-  update(id: string, patch: Partial<ZmanEnrollment>): ZmanEnrollment | null {
-    const list = readFile<ZmanEnrollment>('enrollments');
-    const idx = list.findIndex((e) => e.id === id);
-    if (idx === -1) return null;
-    list[idx] = { ...list[idx], ...patch };
-    writeFile('enrollments', list);
-    return list[idx];
+  async update(id: string, patch: Partial<ZmanEnrollment>): Promise<ZmanEnrollment | null> {
+    const ref = db.collection('enrollments').doc(id);
+    const doc = await ref.get();
+    if (!doc.exists) return null;
+    await ref.update(patch as Record<string, unknown>);
+    const updated = await ref.get();
+    return updated.data() as ZmanEnrollment;
   },
 };
 
 // Gifts
 export const gifts = {
-  all(): ZmanGift[] {
-    return readFile<ZmanGift>('gifts').sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+  async all(): Promise<ZmanGift[]> {
+    const snap = await db.collection('gifts').orderBy('createdAt', 'desc').get();
+    return snap.docs.map((d) => d.data() as ZmanGift);
   },
-  get(id: string): ZmanGift | undefined {
-    return readFile<ZmanGift>('gifts').find((g) => g.id === id);
+  async get(id: string): Promise<ZmanGift | undefined> {
+    const doc = await db.collection('gifts').doc(id).get();
+    return doc.exists ? (doc.data() as ZmanGift) : undefined;
   },
-  byGiftCode(code: string): ZmanGift | undefined {
-    return readFile<ZmanGift>('gifts').find((g) => g.giftCode === code);
+  async byGiftCode(code: string): Promise<ZmanGift | undefined> {
+    const snap = await db.collection('gifts').where('giftCode', '==', code).limit(1).get();
+    return snap.empty ? undefined : (snap.docs[0].data() as ZmanGift);
   },
-  create(data: Omit<ZmanGift, 'id' | 'createdAt'>): ZmanGift {
-    const list = readFile<ZmanGift>('gifts');
+  async create(data: Omit<ZmanGift, 'id' | 'createdAt'>): Promise<ZmanGift> {
     const record: ZmanGift = { id: generateId(), createdAt: new Date().toISOString(), ...data };
-    list.push(record);
-    writeFile('gifts', list);
+    await db.collection('gifts').doc(record.id).set(record);
     return record;
   },
-  update(id: string, patch: Partial<ZmanGift>): ZmanGift | null {
-    const list = readFile<ZmanGift>('gifts');
-    const idx = list.findIndex((g) => g.id === id);
-    if (idx === -1) return null;
-    list[idx] = { ...list[idx], ...patch };
-    writeFile('gifts', list);
-    return list[idx];
+  async update(id: string, patch: Partial<ZmanGift>): Promise<ZmanGift | null> {
+    const ref = db.collection('gifts').doc(id);
+    const doc = await ref.get();
+    if (!doc.exists) return null;
+    await ref.update(patch as Record<string, unknown>);
+    const updated = await ref.get();
+    return updated.data() as ZmanGift;
   },
 };
 
-// Promo codes — seeded from ZMAN_PROMO_CODES and ZMAN_EXISTING_CLIENT_CODE env vars
+// Promo codes
 export const promoCodes = {
-  all(): ZmanPromoCode[] {
-    const filePromos = readFile<ZmanPromoCode>('promo_codes');
+  async all(): Promise<ZmanPromoCode[]> {
+    const snap = await db.collection('promo_codes').get();
+    const filePromos = snap.docs.map((d) => d.data() as ZmanPromoCode);
     const envPromos = [...parseEnvPromoCodes(), ...parseExistingClientCode()];
     const map = new Map<string, ZmanPromoCode>();
     for (const p of filePromos) map.set(p.code.toUpperCase(), p);
     for (const p of envPromos) map.set(p.code.toUpperCase(), { ...(map.get(p.code.toUpperCase()) ?? {}), ...p });
     return Array.from(map.values());
   },
-  validate(code: string, pkg?: string): ZmanPromoCode | null {
-    const all = promoCodes.all();
+  async validate(code: string, pkg?: string): Promise<ZmanPromoCode | null> {
+    const all = await promoCodes.all();
     const promo = all.find((p) => p.code.toUpperCase() === code.toUpperCase());
     if (!promo || !promo.active) return null;
     if (promo.expiresAt && new Date(promo.expiresAt) < new Date()) return null;
@@ -109,24 +80,19 @@ export const promoCodes = {
     if (pkg && promo.validPackages !== 'all' && !promo.validPackages.includes(pkg as 'monthly' | 'quarterly' | 'annual')) return null;
     return promo;
   },
-  incrementUsage(code: string): void {
-    const list = readFile<ZmanPromoCode>('promo_codes');
-    const idx = list.findIndex((p) => p.code.toUpperCase() === code.toUpperCase());
-    if (idx !== -1) {
-      list[idx].usedCount = (list[idx].usedCount ?? 0) + 1;
-      writeFile('promo_codes', list);
+  async incrementUsage(code: string): Promise<void> {
+    const snap = await db.collection('promo_codes').where('code', '==', code.toUpperCase()).limit(1).get();
+    if (!snap.empty) {
+      await snap.docs[0].ref.update({ usedCount: FieldValue.increment(1) });
     }
   },
-  create(data: Omit<ZmanPromoCode, 'usedCount'>): ZmanPromoCode {
-    const list = readFile<ZmanPromoCode>('promo_codes');
+  async create(data: Omit<ZmanPromoCode, 'usedCount'>): Promise<ZmanPromoCode> {
     const record: ZmanPromoCode = { usedCount: 0, ...data };
-    list.push(record);
-    writeFile('promo_codes', list);
+    await db.collection('promo_codes').doc(record.code.toUpperCase()).set(record);
     return record;
   },
 };
 
-// Parse ZMAN_PROMO_CODES env var — format: "CODE1:20:all,CODE2:10:monthly"
 function parseEnvPromoCodes(): ZmanPromoCode[] {
   const raw = process.env.ZMAN_PROMO_CODES;
   if (!raw) return [];
@@ -142,8 +108,6 @@ function parseEnvPromoCodes(): ZmanPromoCode[] {
   }).filter((p) => p.code && !isNaN(p.discountPercent));
 }
 
-// Parse ZMAN_EXISTING_CLIENT_CODE env var — format: "CODENAME:monthly=79,quarterly=210"
-// Creates a code with per-package fixed prices (not percentage-based)
 function parseExistingClientCode(): ZmanPromoCode[] {
   const raw = process.env.ZMAN_EXISTING_CLIENT_CODE;
   if (!raw) return [];
@@ -165,11 +129,14 @@ function parseExistingClientCode(): ZmanPromoCode[] {
   }];
 }
 
-// File upload helper
+// File upload — store metadata in Firestore, file saved locally (or use Firebase Storage in prod)
 export async function saveUploadedFile(buffer: Buffer, filename: string): Promise<string> {
-  ensureDirs();
+  const fs = await import('fs');
+  const path = await import('path');
+  const uploadDir = '/tmp/zman-uploads';
+  if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
   const safe = filename.replace(/[^a-z0-9.\-_]/gi, '_');
-  const dest = path.join(UPLOADS_DIR, `${Date.now()}_${safe}`);
+  const dest = path.join(uploadDir, `${Date.now()}_${safe}`);
   fs.writeFileSync(dest, buffer);
   return dest;
 }

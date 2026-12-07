@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { enrollments } from '@/lib/zman-db';
 import { sendActivationEmail } from '@/lib/zman-email';
 
@@ -10,7 +9,7 @@ function isAuthenticated(req: NextRequest): boolean {
 
 export async function GET(req: NextRequest) {
   if (!isAuthenticated(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  return NextResponse.json({ enrollments: enrollments.all() });
+  return NextResponse.json({ enrollments: await enrollments.all() });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -19,7 +18,7 @@ export async function PATCH(req: NextRequest) {
   const { id, status, notes, renewalDate } = await req.json();
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
 
-  const updated = enrollments.update(id, {
+  const updated = await enrollments.update(id, {
     ...(status ? { status } : {}),
     ...(notes !== undefined ? { notes } : {}),
     ...(renewalDate ? { renewalDate } : {}),
@@ -31,7 +30,6 @@ export async function PATCH(req: NextRequest) {
 
   if (!updated) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  // Send activation email when status changes to active
   if (status === 'active') {
     sendActivationEmail(updated).catch(console.error);
   }
