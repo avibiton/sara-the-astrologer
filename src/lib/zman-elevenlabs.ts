@@ -1,10 +1,11 @@
 import { ElevenLabsClient } from 'elevenlabs';
 
-const client = new ElevenLabsClient({ apiKey: process.env.ELEVENLABS_API_KEY });
-
 export async function textToSpeech(text: string): Promise<Buffer> {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (!apiKey) throw new Error('ELEVENLABS_API_KEY is not set');
   const voiceId = process.env.ELEVENLABS_VOICE_ID;
   if (!voiceId) throw new Error('ELEVENLABS_VOICE_ID is not set');
+  const client = new ElevenLabsClient({ apiKey });
 
   const stream = await client.textToSpeech.convert(voiceId, {
     text,
