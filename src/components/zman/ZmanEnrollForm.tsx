@@ -388,14 +388,24 @@ export default function ZmanEnrollForm() {
               <div className="border border-[#CBAA68]/15 p-6 bg-[#0A0918] mb-6">
                 <p className="text-[#CBAA68] text-xs tracking-[0.2em] uppercase mb-4">Zelle Payment Details</p>
                 <div className="flex flex-col sm:flex-row gap-6 items-start">
-                  <div className="relative w-40 h-40 shrink-0 border border-[#CBAA68]/20">
-                    <Image
-                      src="/images/zelle-payment.jpg"
-                      alt="Zelle QR code"
-                      fill
-                      className="object-contain"
-                      sizes="160px"
-                    />
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="relative w-40 h-40 shrink-0 border border-[#CBAA68]/20">
+                      <Image
+                        src="/images/zelle-payment.jpg"
+                        alt="Zelle QR code"
+                        fill
+                        className="object-contain"
+                        sizes="160px"
+                      />
+                    </div>
+                    <a
+                      href="https://enroll.zellepay.com/qr-codes?data=ewogICJuYW1lIiA6ICJTQVJBIiwKICAiYWN0aW9uIiA6ICJwYXltZW50IiwKICAidG9rZW4iIDogIjcxODk3NDIyMDIiCn0="
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#CBAA68] text-xs tracking-[0.15em] uppercase border border-[#CBAA68]/30 px-4 py-2 hover:bg-[#CBAA68]/10 transition-all text-center w-full"
+                    >
+                      Pay with Zelle →
+                    </a>
                   </div>
                   <div>
                     <p className="text-[#B8A8C7] text-sm mb-3">Scan the QR code or send manually:</p>
