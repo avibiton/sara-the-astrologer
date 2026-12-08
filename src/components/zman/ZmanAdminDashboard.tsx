@@ -9,9 +9,10 @@ const PACKAGE_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, annua
 // Returns ISO date string YYYY-MM-DD for the expiry, computing from activeSince+package if renewalDate not stored
 function getExpiryDate(e: ZmanEnrollment): string | null {
   if (e.renewalDate) return e.renewalDate;
-  if (e.activeSince) {
+  const base = e.activeSince ?? e.createdAt;
+  if (base) {
     const months = PACKAGE_MONTHS[e.package] ?? 1;
-    const d = new Date(e.activeSince);
+    const d = new Date(base);
     d.setMonth(d.getMonth() + months);
     return d.toISOString().slice(0, 10);
   }

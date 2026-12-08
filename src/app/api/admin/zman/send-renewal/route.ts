@@ -3,15 +3,13 @@ import { enrollments } from '@/lib/zman-db';
 import { sendRenewalReminder } from '@/lib/zman-email';
 import { ZMAN_PACKAGES } from '@/data/zman';
 
-function getExpiryDate(enrollment: { renewalDate?: string; activeSince?: string; package: string }): string | null {
+function getExpiryDate(enrollment: { renewalDate?: string; activeSince?: string; createdAt: string; package: string }): string | null {
   if (enrollment.renewalDate) return enrollment.renewalDate;
-  if (enrollment.activeSince) {
-    const months = ZMAN_PACKAGES.find((p) => p.id === enrollment.package)?.durationMonths ?? 1;
-    const d = new Date(enrollment.activeSince);
-    d.setMonth(d.getMonth() + months);
-    return d.toISOString().slice(0, 10);
-  }
-  return null;
+  const base = enrollment.activeSince ?? enrollment.createdAt;
+  const months = ZMAN_PACKAGES.find((p) => p.id === enrollment.package)?.durationMonths ?? 1;
+  const d = new Date(base);
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().slice(0, 10);
 }
 
 function isAuthenticated(req: NextRequest): boolean {
