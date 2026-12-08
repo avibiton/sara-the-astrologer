@@ -21,7 +21,10 @@ export async function POST(req: NextRequest) {
   // Save any edits and mark approved before sending
   await forecasts.update(id, { draftText: textToSend, status: 'approved', approvedAt: new Date().toISOString() });
 
-  await sendMonthlyForecast(forecast.clientName, forecast.clientEmail, forecast.month, textToSend);
+  // Attach audio buffer if available
+  const audioBuffer = forecast.audioData ? Buffer.from(forecast.audioData, 'base64') : undefined;
+
+  await sendMonthlyForecast(forecast.clientName, forecast.clientEmail, forecast.month, textToSend, audioBuffer);
   await forecasts.updateStatus(id, 'sent');
 
   return NextResponse.json({ success: true });

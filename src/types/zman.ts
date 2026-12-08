@@ -90,6 +90,8 @@ export interface ZmanForecast {
   createdAt: string;
   approvedAt?: string;
   sentAt?: string;
+  audioData?: string;
+  audioDuration?: number;
 }
 
 export interface ZmanPackageConfig {

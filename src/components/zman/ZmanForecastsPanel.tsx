@@ -29,6 +29,7 @@ export default function ZmanForecastsPanel({ forecasts: initialForecasts }: { fo
   const [month, setMonth] = useState(currentMonth());
   const [generating, setGenerating] = useState(false);
   const [sending, setSending] = useState<string | null>(null);
+  const [generatingAudio, setGeneratingAudio] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [error, setError] = useState('');
@@ -69,6 +70,22 @@ export default function ZmanForecastsPanel({ forecasts: initialForecasts }: { fo
       setEditingId(null);
     }
     setSending(null);
+  }
+
+  async function handleGenerateAudio(forecast: ZmanForecast) {
+    setGeneratingAudio(forecast.id);
+    const res = await fetch('/api/admin/zman/generate-audio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: forecast.id }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setForecasts((prev) => prev.map((f) => f.id === forecast.id ? { ...f, audioData: 'present' } : f));
+    } else {
+      setError(data.error || 'Audio generation failed');
+    }
+    setGeneratingAudio(null);
   }
 
   function openEdit(f: ZmanForecast) {
@@ -172,6 +189,17 @@ export default function ZmanForecastsPanel({ forecasts: initialForecasts }: { fo
                   <span className={`text-[10px] tracking-[0.15em] uppercase ${STATUS_COLORS[f.status]}`}>
                     {f.status === 'sent' ? `Sent ${f.sentAt ? fmt(f.sentAt) : ''}` : f.status}
                   </span>
+                  {f.audioData ? (
+                    <span className="text-[10px] text-purple-400 tracking-[0.1em] uppercase">♪ Audio</span>
+                  ) : (
+                    <button
+                      onClick={() => handleGenerateAudio(f)}
+                      disabled={generatingAudio === f.id}
+                      className="px-3 py-1 border border-purple-500/30 text-purple-400 text-[10px] tracking-[0.15em] uppercase hover:bg-purple-900/30 disabled:opacity-50 transition-all"
+                    >
+                      {generatingAudio === f.id ? 'Generating…' : '♪ Gen Audio'}
+                    </button>
+                  )}
                   {f.status !== 'sent' && editingId !== f.id && (
                     <button onClick={() => openEdit(f)} className="px-3 py-1 border border-[#CBAA68]/20 text-[#CBAA68] text-[10px] tracking-[0.15em] uppercase hover:bg-[#CBAA68]/10 transition-all">
                       Edit
@@ -216,9 +244,29 @@ export default function ZmanForecastsPanel({ forecasts: initialForecasts }: { fo
                     </div>
                   </>
                 ) : (
-                  <div className="text-[#B8A8C7] text-sm leading-relaxed whitespace-pre-wrap max-h-64 overflow-y-auto">
-                    {f.draftText}
-                  </div>
+                  <>
+                    <div className="text-[#B8A8C7] text-sm leading-relaxed whitespace-pre-wrap max-h-64 overflow-y-auto">
+                      {f.draftText}
+                    </div>
+                    {f.audioData && (
+                      <div className="mt-4 pt-4 border-t border-[#CBAA68]/8 flex items-center gap-4">
+                        <span className="text-[#6B5A80] text-xs tracking-[0.1em] uppercase">Voice Recording</span>
+                        <audio
+                          controls
+                          src={`/api/admin/zman/audio?id=${f.id}`}
+                          className="h-8 flex-1"
+                          style={{ filter: 'invert(0.8) hue-rotate(240deg)' }}
+                        />
+                        <a
+                          href={`/api/admin/zman/audio?id=${f.id}`}
+                          download
+                          className="px-3 py-1 border border-purple-500/30 text-purple-400 text-[10px] tracking-[0.15em] uppercase hover:bg-purple-900/30 transition-all"
+                        >
+                          ↓ MP3
+                        </a>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>

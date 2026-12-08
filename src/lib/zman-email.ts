@@ -157,17 +157,30 @@ export async function sendGiftCertificate(gift: ZmanGift) {
 }
 
 // 8. Renewal reminder — sent ~7 days before renewal
-export async function sendMonthlyForecast(clientName: string, clientEmail: string, month: string, forecastText: string) {
+export async function sendMonthlyForecast(
+  clientName: string,
+  clientEmail: string,
+  month: string,
+  forecastText: string,
+  audioBuffer?: Buffer
+) {
   const monthLabel = new Date(month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  // Convert plain text forecast to HTML paragraphs
   const forecastHtml = forecastText
     .split(/\n{2,}/)
     .map((p) => `<p style="color: #B8A8C7; margin: 0 0 16px; line-height: 1.8;">${p.replace(/\n/g, '<br/>')}</p>`)
     .join('');
 
+  const audioSection = audioBuffer
+    ? `<div style="margin: 24px 0; padding: 16px 20px; border: 1px solid rgba(203,170,104,0.25); background: rgba(203,170,104,0.04);">
+        <p style="color: #CBAA68; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; margin: 0 0 6px;">Voice Recording</p>
+        <p style="color: #B8A8C7; font-size: 13px; margin: 0;">Your forecast is also available as a voice recording from Sara. The MP3 is attached to this email.</p>
+       </div>`
+    : '';
+
   const html = base(`
     <p style="color: #CBAA68; font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; margin: 0 0 8px;">${monthLabel}</p>
     <h2 style="color: #F6F0E7; font-weight: 300; font-size: 24px; margin: 0 0 24px; font-family: Georgia, serif;">Your Monthly Forecast, ${clientName}</h2>
+    ${audioSection}
     <div style="border-top: 1px solid rgba(203,170,104,0.2); padding-top: 24px; margin-bottom: 24px;">
       ${forecastHtml}
     </div>
@@ -175,7 +188,30 @@ export async function sendMonthlyForecast(clientName: string, clientEmail: strin
       This forecast was prepared personally for you by Sara. If you have questions or would like to explore any theme further, reply to this email.
     </p>
   `);
-  await sendEmail([{ email: clientEmail, name: clientName }], `Your ZMAN Forecast — ${monthLabel}`, html);
+
+  const payload: Record<string, unknown> = {
+    sender: SENDER,
+    to: [{ email: clientEmail, name: clientName }],
+    subject: `Your ZMAN Forecast — ${monthLabel}`,
+    htmlContent: html,
+  };
+
+  if (audioBuffer) {
+    payload.attachment = [{
+      name: `ZMAN-Forecast-${monthLabel.replace(/\s/g, '-')}.mp3`,
+      content: audioBuffer.toString('base64'),
+    }];
+  }
+
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': process.env.BREVO_API_KEY!, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Brevo error: ${err}`);
+  }
 }
 
 export async function sendRenewalReminder(enrollment: ZmanEnrollment) {
