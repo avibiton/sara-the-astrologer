@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     updatedAt: new Date().toISOString(),
   };
 
-  const activeEnrollments = (await enrollments.all()).filter((e) => e.status === 'active' || e.status === 'pending_confirmation');
+  const activeEnrollments = (await enrollments.all()).filter((e) => e.status === 'active');
   if (activeEnrollments.length === 0) return NextResponse.json({ error: 'No active subscribers' }, { status: 400 });
 
   // Check for existing drafts this month to avoid duplicates

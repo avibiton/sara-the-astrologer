@@ -4,6 +4,19 @@ import { useRouter } from 'next/navigation';
 import type { ZmanEnrollment, ZmanGift, ZmanStatus } from '@/types/zman';
 import { ZMAN_PACKAGES } from '@/data/zman';
 
+function daysUntilRenewal(renewalDate?: string): number | null {
+  if (!renewalDate) return null;
+  const [y, m, d] = renewalDate.split('-').map(Number);
+  const target = new Date(y, m - 1, d);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function fmtDate(iso: string) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 const STATUS_LABELS: Record<ZmanStatus, string> = {
   pending_payment: 'Awaiting Payment',
   pending_confirmation: 'Payment Received — Confirm',
@@ -48,6 +61,7 @@ export default function ZmanAdminDashboard({
   const [gifts] = useState(initialGifts);
   const [tab, setTab] = useState<'enrollments' | 'gifts'>('enrollments');
   const [updating, setUpdating] = useState<string | null>(null);
+  const [sendingReminder, setSendingReminder] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
@@ -103,6 +117,16 @@ export default function ZmanAdminDashboard({
     setUpdating(null);
   }
 
+  async function sendRenewalReminder(id: string) {
+    setSendingReminder(id);
+    await fetch('/api/admin/zman/send-renewal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    setSendingReminder(null);
+  }
+
   async function updateGiftStatus(id: string, status: string) {
     setUpdating(id);
     await fetch('/api/admin/zman/gifts', {
@@ -122,6 +146,11 @@ export default function ZmanAdminDashboard({
   const pending = enrollments.filter((e) => e.status === 'pending_confirmation').length;
   const active = enrollments.filter((e) => e.status === 'active').length;
   const revenue = enrollments.filter((e) => e.status === 'active').reduce((sum, e) => sum + e.finalPrice, 0);
+  const expiringSoon = enrollments.filter((e) => {
+    if (e.status !== 'active' || !e.renewalDate) return false;
+    const d = daysUntilRenewal(e.renewalDate);
+    return d !== null && d >= 0 && d <= 7;
+  }).length;
 
   return (
     <div className="min-h-screen bg-[#090A1A] p-6">
@@ -270,10 +299,11 @@ export default function ZmanAdminDashboard({
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
             { label: 'Active Subscribers', value: active, color: 'text-green-400' },
             { label: 'Awaiting Confirmation', value: pending, color: 'text-blue-400' },
+            { label: 'Expiring within 7 Days', value: expiringSoon, color: expiringSoon > 0 ? 'text-orange-400' : 'text-[#4A3D5C]' },
             { label: 'Monthly Revenue', value: `$${revenue}`, color: 'text-[#CBAA68]' },
           ].map((s) => (
             <div key={s.label} className="border border-[#CBAA68]/10 p-4 bg-[#0A0918]">
@@ -328,6 +358,14 @@ export default function ZmanAdminDashboard({
                         <td className="px-4 py-3 text-[#CBAA68]">${e.finalPrice}</td>
                         <td className={`px-4 py-3 text-xs ${STATUS_COLORS[e.status]}`}>
                           {STATUS_LABELS[e.status]}
+                          {e.status === 'active' && e.renewalDate && (() => {
+                            const d = daysUntilRenewal(e.renewalDate);
+                            if (d === null) return null;
+                            if (d < 0) return <span className="ml-2 text-red-400">expired</span>;
+                            if (d <= 3) return <span className="ml-2 text-orange-400">expires in {d}d</span>;
+                            if (d <= 7) return <span className="ml-2 text-yellow-500">expires in {d}d</span>;
+                            return null;
+                          })()}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2" onClick={(ev) => ev.stopPropagation()}>
@@ -341,13 +379,23 @@ export default function ZmanAdminDashboard({
                               </button>
                             )}
                             {e.status === 'active' && (
-                              <button
-                                onClick={() => updateEnrollmentStatus(e.id, 'cancelled')}
-                                disabled={updating === e.id}
-                                className="px-3 py-1 bg-red-900/20 border border-red-500/20 text-red-400 text-[10px] tracking-[0.15em] uppercase hover:bg-red-900/40 disabled:opacity-50 transition-all"
-                              >
-                                {updating === e.id ? '…' : 'Cancel'}
-                              </button>
+                              <>
+                                <button
+                                  onClick={() => sendRenewalReminder(e.id)}
+                                  disabled={sendingReminder === e.id}
+                                  className="px-3 py-1 border border-orange-500/30 text-orange-400 text-[10px] tracking-[0.15em] uppercase hover:bg-orange-900/20 disabled:opacity-50 transition-all"
+                                  title="Send renewal reminder email"
+                                >
+                                  {sendingReminder === e.id ? '…' : '↻ Remind'}
+                                </button>
+                                <button
+                                  onClick={() => updateEnrollmentStatus(e.id, 'cancelled')}
+                                  disabled={updating === e.id}
+                                  className="px-3 py-1 bg-red-900/20 border border-red-500/20 text-red-400 text-[10px] tracking-[0.15em] uppercase hover:bg-red-900/40 disabled:opacity-50 transition-all"
+                                >
+                                  {updating === e.id ? '…' : 'Cancel'}
+                                </button>
+                              </>
                             )}
                             <button
                               onClick={() => openEdit(e)}
@@ -374,6 +422,7 @@ export default function ZmanAdminDashboard({
                               <div><span className="text-[#6B5A80] block uppercase tracking-widest">Delivery</span><span className="text-[#F6F0E7]">{e.deliveryFormat === 'whatsapp' ? `WhatsApp: ${e.whatsappNumber}` : 'Email PDF'}</span></div>
                               {e.promoCode && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Promo</span><span className="text-[#F6F0E7]">{e.promoCode} ({e.discountPercent}%)</span></div>}
                               {e.paymentConfirmedAt && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Confirmed</span><span className="text-[#F6F0E7]">{fmt(e.paymentConfirmedAt)}</span></div>}
+                              {e.renewalDate && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Renewal / Expiry</span><span className={`${(() => { const d = daysUntilRenewal(e.renewalDate); return d !== null && d <= 7 ? 'text-orange-400' : 'text-[#F6F0E7]'; })()}`}>{fmtDate(e.renewalDate)}</span></div>}
                               {e.notes && <div className="col-span-2"><span className="text-[#6B5A80] block uppercase tracking-widest">Notes</span><span className="text-[#F6F0E7]">{e.notes}</span></div>}
                               {(e.paymentScreenshotData || e.paymentScreenshotPath) && (
                                 <div>

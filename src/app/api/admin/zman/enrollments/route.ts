@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { enrollments } from '@/lib/zman-db';
 import { sendActivationEmail } from '@/lib/zman-email';
+import { ZMAN_PACKAGES } from '@/data/zman';
+
+function computeRenewalDate(pkg: string, fromDate: Date): string {
+  const months = ZMAN_PACKAGES.find((p) => p.id === pkg)?.durationMonths ?? 1;
+  const d = new Date(fromDate);
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
 
 export async function DELETE(req: NextRequest) {
   if (!isAuthenticated(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -37,6 +45,7 @@ export async function PATCH(req: NextRequest) {
     ...(status === 'active' ? {
       paymentConfirmedAt: new Date().toISOString(),
       activeSince: new Date().toISOString(),
+      renewalDate: renewalDate || computeRenewalDate(pkg || 'monthly', new Date()),
     } : {}),
   });
 

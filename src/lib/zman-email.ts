@@ -194,12 +194,31 @@ export async function sendMonthlyForecast(
   await sendEmail([{ email: clientEmail, name: clientName }], `Your ZMAN Forecast — ${monthLabel}`, html);
 }
 
-export async function sendRenewalReminder(enrollment: ZmanEnrollment) {
+export async function sendRenewalReminder(enrollment: ZmanEnrollment, daysUntil?: number) {
+  const renewalUrl = `${SITE}/zman/renew?id=${enrollment.id}`;
+  const expiryLabel = enrollment.renewalDate
+    ? new Date(enrollment.renewalDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    : 'soon';
+  const urgency = daysUntil === 1
+    ? `<p style="color: #E2886C; font-size: 13px; font-weight: bold; margin: 0 0 20px;">⚠ Your subscription expires tomorrow.</p>`
+    : daysUntil === 2
+    ? `<p style="color: #E2C88C; font-size: 13px; margin: 0 0 20px;">Your subscription expires in 2 days.</p>`
+    : '';
+  const subject = daysUntil === 1
+    ? 'Last chance — your ZMAN subscription expires tomorrow'
+    : daysUntil === 2
+    ? 'Your ZMAN subscription expires in 2 days'
+    : 'Your ZMAN subscription renews soon';
   const html = base(`
     <h2 style="color: #CBAA68; font-weight: 300; font-size: 22px; margin: 0 0 8px;">Your ZMAN Subscription Renews Soon</h2>
-    <p style="color: #B8A8C7; margin: 0 0 20px; line-height: 1.7;">Hi ${enrollment.name}, your ${packageName(enrollment.package)} subscription renews on <strong style="color: #F6F0E7;">${enrollment.renewalDate ? new Date(enrollment.renewalDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'soon'}</strong>.</p>
-    <p style="color: #B8A8C7; line-height: 1.7;">To continue receiving your monthly forecasts, please send your renewal payment of <strong style="color: #CBAA68;">$${enrollment.finalPrice}</strong> via Zelle to <strong style="color: #F6F0E7;">${SARA_EMAIL}</strong> and reply to this email with a screenshot.</p>
-    <p style="color: #B8A8C7; line-height: 1.7; margin-top: 16px;">If you would like to pause or cancel, simply reply to this email.</p>
+    ${urgency}
+    <p style="color: #B8A8C7; margin: 0 0 20px; line-height: 1.7;">Hi ${enrollment.name}, your ${packageName(enrollment.package)} subscription expires on <strong style="color: #F6F0E7;">${expiryLabel}</strong>.</p>
+    <div style="text-align: center; margin: 24px 0;">
+      <a href="${renewalUrl}" style="display: inline-block; padding: 14px 32px; background: linear-gradient(to right, #CBAA68, #E2C88C); color: #090A1A; font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; font-weight: bold; text-decoration: none;">Renew My Subscription →</a>
+    </div>
+    <p style="color: #B8A8C7; line-height: 1.7; font-size: 13px;">The renewal page will show your subscription details and payment instructions. Your rate stays the same: <strong style="color: #CBAA68;">$${enrollment.finalPrice}</strong>.</p>
+    <p style="color: #B8A8C7; line-height: 1.7; margin-top: 16px; font-size: 13px;">If you would like to pause or cancel, simply reply to this email.</p>
+    <p style="color: #4A3D5C; font-size: 11px; margin-top: 24px;">Or copy this link: <a href="${renewalUrl}" style="color: #6B5A80;">${renewalUrl}</a></p>
   `);
-  await sendEmail([{ email: enrollment.email, name: enrollment.name }], `Your ZMAN subscription renews soon — action needed`, html);
+  await sendEmail([{ email: enrollment.email, name: enrollment.name }], subject, html);
 }
