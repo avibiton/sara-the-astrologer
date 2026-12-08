@@ -59,6 +59,39 @@ export interface ZmanPromoCode {
   description?: string;
 }
 
+export interface ZmanSkill {
+  framework: string;
+  voice: string;
+  structure: string;
+  difficultTransits: string;
+  phrasesToUse: string;
+  phrasesToAvoid: string;
+  depthMonthly: string;
+  depthQuarterly: string;
+  depthAnnual: string;
+  updatedAt: string;
+}
+
+export type ForecastStatus = 'draft' | 'approved' | 'sent';
+
+export interface ZmanForecast {
+  id: string;
+  enrollmentId: string;
+  clientName: string;
+  clientEmail: string;
+  clientPackage: ZmanPackage;
+  birthDate: string;
+  birthTime: string;
+  birthLocation: string;
+  month: string;
+  transits: string;
+  draftText: string;
+  status: ForecastStatus;
+  createdAt: string;
+  approvedAt?: string;
+  sentAt?: string;
+}
+
 export interface ZmanPackageConfig {
   id: ZmanPackage;
   name: string;

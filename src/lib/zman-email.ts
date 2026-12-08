@@ -157,6 +157,27 @@ export async function sendGiftCertificate(gift: ZmanGift) {
 }
 
 // 8. Renewal reminder — sent ~7 days before renewal
+export async function sendMonthlyForecast(clientName: string, clientEmail: string, month: string, forecastText: string) {
+  const monthLabel = new Date(month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  // Convert plain text forecast to HTML paragraphs
+  const forecastHtml = forecastText
+    .split(/\n{2,}/)
+    .map((p) => `<p style="color: #B8A8C7; margin: 0 0 16px; line-height: 1.8;">${p.replace(/\n/g, '<br/>')}</p>`)
+    .join('');
+
+  const html = base(`
+    <p style="color: #CBAA68; font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; margin: 0 0 8px;">${monthLabel}</p>
+    <h2 style="color: #F6F0E7; font-weight: 300; font-size: 24px; margin: 0 0 24px; font-family: Georgia, serif;">Your Monthly Forecast, ${clientName}</h2>
+    <div style="border-top: 1px solid rgba(203,170,104,0.2); padding-top: 24px; margin-bottom: 24px;">
+      ${forecastHtml}
+    </div>
+    <p style="color: #6B5A80; font-size: 12px; line-height: 1.7; border-top: 1px solid rgba(203,170,104,0.1); padding-top: 16px; margin-top: 8px;">
+      This forecast was prepared personally for you by Sara. If you have questions or would like to explore any theme further, reply to this email.
+    </p>
+  `);
+  await sendEmail([{ email: clientEmail, name: clientName }], `Your ZMAN Forecast — ${monthLabel}`, html);
+}
+
 export async function sendRenewalReminder(enrollment: ZmanEnrollment) {
   const html = base(`
     <h2 style="color: #CBAA68; font-weight: 300; font-size: 22px; margin: 0 0 8px;">Your ZMAN Subscription Renews Soon</h2>

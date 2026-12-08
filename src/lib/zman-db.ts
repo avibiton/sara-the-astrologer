@@ -1,5 +1,5 @@
 import { db } from '@/lib/firebase';
-import type { ZmanEnrollment, ZmanGift, ZmanPromoCode } from '@/types/zman';
+import type { ZmanEnrollment, ZmanGift, ZmanPromoCode, ZmanSkill, ZmanForecast, ForecastStatus } from '@/types/zman';
 import { FieldValue } from 'firebase-admin/firestore';
 
 // Firestore rejects undefined values — strip them before writing
@@ -140,6 +140,54 @@ function parseExistingClientCode(): ZmanPromoCode[] {
     description: 'Existing client discount',
   }];
 }
+
+// Sara's Skill Blueprint (single document)
+export const skill = {
+  async get(): Promise<ZmanSkill | null> {
+    const doc = await db.collection('zman_skill').doc('sara').get();
+    return doc.exists ? (doc.data() as ZmanSkill) : null;
+  },
+  async save(data: Omit<ZmanSkill, 'updatedAt'>): Promise<ZmanSkill> {
+    const record: ZmanSkill = { ...data, updatedAt: new Date().toISOString() };
+    await db.collection('zman_skill').doc('sara').set(record);
+    return record;
+  },
+};
+
+// Forecasts
+export const forecasts = {
+  async all(): Promise<ZmanForecast[]> {
+    const snap = await db.collection('zman_forecasts').orderBy('createdAt', 'desc').get();
+    return snap.docs.map((d) => d.data() as ZmanForecast);
+  },
+  async byMonth(month: string): Promise<ZmanForecast[]> {
+    const snap = await db.collection('zman_forecasts').where('month', '==', month).get();
+    return snap.docs.map((d) => d.data() as ZmanForecast);
+  },
+  async get(id: string): Promise<ZmanForecast | undefined> {
+    const doc = await db.collection('zman_forecasts').doc(id).get();
+    return doc.exists ? (doc.data() as ZmanForecast) : undefined;
+  },
+  async create(data: Omit<ZmanForecast, 'id' | 'createdAt'>): Promise<ZmanForecast> {
+    const record: ZmanForecast = { id: generateId(), createdAt: new Date().toISOString(), ...data };
+    await db.collection('zman_forecasts').doc(record.id).set(clean(record));
+    return record;
+  },
+  async update(id: string, patch: Partial<ZmanForecast>): Promise<ZmanForecast | null> {
+    const ref = db.collection('zman_forecasts').doc(id);
+    const doc = await ref.get();
+    if (!doc.exists) return null;
+    await ref.update(clean(patch) as Record<string, unknown>);
+    const updated = await ref.get();
+    return updated.data() as ZmanForecast;
+  },
+  async updateStatus(id: string, status: ForecastStatus): Promise<void> {
+    const patch: Partial<ZmanForecast> = { status };
+    if (status === 'approved') patch.approvedAt = new Date().toISOString();
+    if (status === 'sent') patch.sentAt = new Date().toISOString();
+    await db.collection('zman_forecasts').doc(id).update(patch);
+  },
+};
 
 // File upload — store metadata in Firestore, file saved locally (or use Firebase Storage in prod)
 export async function saveUploadedFile(buffer: Buffer, filename: string): Promise<string> {

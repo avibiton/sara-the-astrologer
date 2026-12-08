@@ -256,9 +256,17 @@ export default function ZmanAdminDashboard({
               ZMAN | זמן
             </h1>
           </div>
-          <button onClick={logout} className="text-[#6B5A80] text-xs tracking-[0.15em] uppercase hover:text-[#B8A8C7] transition-colors">
-            Sign Out
-          </button>
+          <div className="flex items-center gap-4">
+            <a href="/admin/zman/forecasts" className="text-[#CBAA68] text-xs tracking-[0.15em] uppercase hover:text-[#E2C88C] transition-colors">
+              Forecasts ✦
+            </a>
+            <a href="/admin/zman/skill" className="text-[#6B5A80] text-xs tracking-[0.15em] uppercase hover:text-[#B8A8C7] transition-colors">
+              Skill Blueprint
+            </a>
+            <button onClick={logout} className="text-[#6B5A80] text-xs tracking-[0.15em] uppercase hover:text-[#B8A8C7] transition-colors">
+              Sign Out
+            </button>
+          </div>
         </div>
 
         {/* Stats */}
