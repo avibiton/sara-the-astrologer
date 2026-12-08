@@ -57,7 +57,7 @@ export async function generateForecast(
     skill.depthMonthly;
 
   const message = await client.messages.create({
-    model: 'claude-sonnet-4-5',
+    model: 'claude-sonnet-4-6',
     max_tokens: 1500,
     system: buildSystemPrompt(skill),
     messages: [{ role: 'user', content: buildUserPrompt(enrollment, transits, depthGuide) }],

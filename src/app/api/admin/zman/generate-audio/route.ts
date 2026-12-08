@@ -11,7 +11,7 @@ function isAuthenticated(req: NextRequest): boolean {
 async function generateVoiceOverview(forecastText: string): Promise<string> {
   const client = new Anthropic();
   const response = await client.messages.create({
-    model: 'claude-opus-4-5',
+    model: 'claude-sonnet-4-6',
     max_tokens: 600,
     messages: [{
       role: 'user',
