@@ -4,6 +4,20 @@ import { useRouter } from 'next/navigation';
 import type { ZmanEnrollment, ZmanGift, ZmanStatus } from '@/types/zman';
 import { ZMAN_PACKAGES } from '@/data/zman';
 
+const PACKAGE_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, annual: 12 };
+
+// Returns ISO date string YYYY-MM-DD for the expiry, computing from activeSince+package if renewalDate not stored
+function getExpiryDate(e: ZmanEnrollment): string | null {
+  if (e.renewalDate) return e.renewalDate;
+  if (e.activeSince) {
+    const months = PACKAGE_MONTHS[e.package] ?? 1;
+    const d = new Date(e.activeSince);
+    d.setMonth(d.getMonth() + months);
+    return d.toISOString().slice(0, 10);
+  }
+  return null;
+}
+
 function daysUntilRenewal(renewalDate?: string): number | null {
   if (!renewalDate) return null;
   const [y, m, d] = renewalDate.split('-').map(Number);
@@ -147,8 +161,10 @@ export default function ZmanAdminDashboard({
   const active = enrollments.filter((e) => e.status === 'active').length;
   const revenue = enrollments.filter((e) => e.status === 'active').reduce((sum, e) => sum + e.finalPrice, 0);
   const expiringSoon = enrollments.filter((e) => {
-    if (e.status !== 'active' || !e.renewalDate) return false;
-    const d = daysUntilRenewal(e.renewalDate);
+    if (e.status !== 'active') return false;
+    const exp = getExpiryDate(e);
+    if (!exp) return false;
+    const d = daysUntilRenewal(exp);
     return d !== null && d >= 0 && d <= 7;
   }).length;
 
@@ -334,7 +350,7 @@ export default function ZmanAdminDashboard({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#CBAA68]/10 bg-[#0A0918]">
-                    {['Date', 'Name', 'Email', 'Package', 'Amount', 'Status', 'Actions'].map((h) => (
+                    {['Date', 'Name', 'Email', 'Package', 'Amount', 'Expires', 'Status', 'Actions'].map((h) => (
                       <th key={h} className="text-left px-4 py-3 text-[#6B5A80] text-xs tracking-[0.15em] uppercase font-normal">
                         {h}
                       </th>
@@ -343,7 +359,7 @@ export default function ZmanAdminDashboard({
                 </thead>
                 <tbody>
                   {enrollments.length === 0 && (
-                    <tr><td colSpan={7} className="text-center py-12 text-[#4A3D5C]">No enrollments yet</td></tr>
+                    <tr><td colSpan={8} className="text-center py-12 text-[#4A3D5C]">No enrollments yet</td></tr>
                   )}
                   {enrollments.map((e) => (
                     <React.Fragment key={e.id}>
@@ -356,16 +372,23 @@ export default function ZmanAdminDashboard({
                         <td className="px-4 py-3 text-[#B8A8C7]">{e.email}</td>
                         <td className="px-4 py-3 text-[#B8A8C7]">{packageName(e.package)}</td>
                         <td className="px-4 py-3 text-[#CBAA68]">${e.finalPrice}</td>
+                        <td className="px-4 py-3 text-xs">
+                          {e.status === 'active' ? (() => {
+                            const expiry = getExpiryDate(e);
+                            if (!expiry) return <span className="text-[#4A3D5C]">—</span>;
+                            const d = daysUntilRenewal(expiry);
+                            const color = d === null ? 'text-[#4A3D5C]' : d < 0 ? 'text-red-400' : d <= 3 ? 'text-orange-400' : d <= 7 ? 'text-yellow-500' : 'text-[#B8A8C7]';
+                            return (
+                              <span className={color}>
+                                {fmtDate(expiry)}
+                                {d !== null && d >= 0 && d <= 7 && <span className="ml-1 opacity-70">({d}d)</span>}
+                                {d !== null && d < 0 && <span className="ml-1">⚠</span>}
+                              </span>
+                            );
+                          })() : <span className="text-[#4A3D5C]">—</span>}
+                        </td>
                         <td className={`px-4 py-3 text-xs ${STATUS_COLORS[e.status]}`}>
                           {STATUS_LABELS[e.status]}
-                          {e.status === 'active' && e.renewalDate && (() => {
-                            const d = daysUntilRenewal(e.renewalDate);
-                            if (d === null) return null;
-                            if (d < 0) return <span className="ml-2 text-red-400">expired</span>;
-                            if (d <= 3) return <span className="ml-2 text-orange-400">expires in {d}d</span>;
-                            if (d <= 7) return <span className="ml-2 text-yellow-500">expires in {d}d</span>;
-                            return null;
-                          })()}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2" onClick={(ev) => ev.stopPropagation()}>
@@ -422,7 +445,7 @@ export default function ZmanAdminDashboard({
                               <div><span className="text-[#6B5A80] block uppercase tracking-widest">Delivery</span><span className="text-[#F6F0E7]">{e.deliveryFormat === 'whatsapp' ? `WhatsApp: ${e.whatsappNumber}` : 'Email PDF'}</span></div>
                               {e.promoCode && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Promo</span><span className="text-[#F6F0E7]">{e.promoCode} ({e.discountPercent}%)</span></div>}
                               {e.paymentConfirmedAt && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Confirmed</span><span className="text-[#F6F0E7]">{fmt(e.paymentConfirmedAt)}</span></div>}
-                              {e.renewalDate && <div><span className="text-[#6B5A80] block uppercase tracking-widest">Renewal / Expiry</span><span className={`${(() => { const d = daysUntilRenewal(e.renewalDate); return d !== null && d <= 7 ? 'text-orange-400' : 'text-[#F6F0E7]'; })()}`}>{fmtDate(e.renewalDate)}</span></div>}
+                              {(() => { const exp = getExpiryDate(e); if (!exp) return null; const d = daysUntilRenewal(exp); return <div><span className="text-[#6B5A80] block uppercase tracking-widest">Expires</span><span className={d !== null && d <= 7 ? 'text-orange-400' : 'text-[#F6F0E7]'}>{fmtDate(exp)}{!e.renewalDate && <span className="text-[#4A3D5C] ml-1">(est.)</span>}</span></div>; })()}
                               {e.notes && <div className="col-span-2"><span className="text-[#6B5A80] block uppercase tracking-widest">Notes</span><span className="text-[#F6F0E7]">{e.notes}</span></div>}
                               {(e.paymentScreenshotData || e.paymentScreenshotPath) && (
                                 <div>

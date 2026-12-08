@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { enrollments } from '@/lib/zman-db';
 import { sendRenewalReminder } from '@/lib/zman-email';
+import { ZMAN_PACKAGES } from '@/data/zman';
+
+function getExpiryDate(enrollment: { renewalDate?: string; activeSince?: string; package: string }): string | null {
+  if (enrollment.renewalDate) return enrollment.renewalDate;
+  if (enrollment.activeSince) {
+    const months = ZMAN_PACKAGES.find((p) => p.id === enrollment.package)?.durationMonths ?? 1;
+    const d = new Date(enrollment.activeSince);
+    d.setMonth(d.getMonth() + months);
+    return d.toISOString().slice(0, 10);
+  }
+  return null;
+}
 
 function isAuthenticated(req: NextRequest): boolean {
   return req.cookies.get('admin_session')?.value === 'authenticated';
@@ -32,8 +44,14 @@ export async function GET(req: NextRequest) {
 
   const sent: string[] = [];
   for (const enrollment of all) {
-    if (enrollment.status !== 'active' || !enrollment.renewalDate) continue;
-    const renewal = new Date(enrollment.renewalDate);
+    if (enrollment.status !== 'active') continue;
+    const expiry = getExpiryDate(enrollment);
+    if (!expiry) continue;
+    // Auto-persist computed renewalDate if missing
+    if (!enrollment.renewalDate) {
+      await enrollments.update(enrollment.id, { renewalDate: expiry });
+    }
+    const renewal = new Date(expiry);
     renewal.setHours(0, 0, 0, 0);
     const daysUntil = Math.round((renewal.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     if (daysUntil === 3 || daysUntil === 2 || daysUntil === 1) {
