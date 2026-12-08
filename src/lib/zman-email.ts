@@ -164,7 +164,8 @@ export async function sendMonthlyForecast(
   forecastText: string,
   audioUrl?: string
 ) {
-  const monthLabel = new Date(month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const [y, mo] = month.split('-').map(Number);
+  const monthLabel = new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const forecastHtml = forecastText
     .split(/\n{2,}/)
     .map((p) => `<p style="color: #B8A8C7; margin: 0 0 16px; line-height: 1.8;">${p.replace(/\n/g, '<br/>')}</p>`)

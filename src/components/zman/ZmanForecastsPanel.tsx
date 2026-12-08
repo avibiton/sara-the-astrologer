@@ -13,7 +13,8 @@ function currentMonth() {
 }
 
 function monthLabel(m: string) {
-  return new Date(m + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const [year, month] = m.split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
 const STATUS_COLORS = {
