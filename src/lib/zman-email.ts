@@ -162,7 +162,7 @@ export async function sendMonthlyForecast(
   clientEmail: string,
   month: string,
   forecastText: string,
-  audioBuffer?: Buffer
+  audioUrl?: string
 ) {
   const monthLabel = new Date(month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const forecastHtml = forecastText
@@ -170,10 +170,11 @@ export async function sendMonthlyForecast(
     .map((p) => `<p style="color: #B8A8C7; margin: 0 0 16px; line-height: 1.8;">${p.replace(/\n/g, '<br/>')}</p>`)
     .join('');
 
-  const audioSection = audioBuffer
+  const audioSection = audioUrl
     ? `<div style="margin: 24px 0; padding: 16px 20px; border: 1px solid rgba(203,170,104,0.25); background: rgba(203,170,104,0.04);">
         <p style="color: #CBAA68; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; margin: 0 0 6px;">Voice Recording</p>
-        <p style="color: #B8A8C7; font-size: 13px; margin: 0;">Your forecast is also available as a voice recording from Sara. The MP3 is attached to this email.</p>
+        <p style="color: #B8A8C7; font-size: 13px; margin: 0 0 12px;">Sara recorded this forecast for you. Listen or download below.</p>
+        <a href="${audioUrl}" style="display: inline-block; padding: 8px 20px; border: 1px solid rgba(203,170,104,0.4); color: #CBAA68; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; text-decoration: none;">▶ Listen to Forecast</a>
        </div>`
     : '';
 
@@ -189,29 +190,7 @@ export async function sendMonthlyForecast(
     </p>
   `);
 
-  const payload: Record<string, unknown> = {
-    sender: SENDER,
-    to: [{ email: clientEmail, name: clientName }],
-    subject: `Your ZMAN Forecast — ${monthLabel}`,
-    htmlContent: html,
-  };
-
-  if (audioBuffer) {
-    payload.attachment = [{
-      name: `ZMAN-Forecast-${monthLabel.replace(/\s/g, '-')}.mp3`,
-      content: audioBuffer.toString('base64'),
-    }];
-  }
-
-  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-    method: 'POST',
-    headers: { 'api-key': process.env.BREVO_API_KEY!, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Brevo error: ${err}`);
-  }
+  await sendEmail([{ email: clientEmail, name: clientName }], `Your ZMAN Forecast — ${monthLabel}`, html);
 }
 
 export async function sendRenewalReminder(enrollment: ZmanEnrollment) {

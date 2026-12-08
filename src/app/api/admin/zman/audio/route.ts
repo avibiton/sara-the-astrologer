@@ -14,13 +14,6 @@ export async function GET(req: NextRequest) {
   const forecast = await forecasts.get(id);
   if (!forecast?.audioData) return new NextResponse('Audio not found', { status: 404 });
 
-  const buffer = Buffer.from(forecast.audioData, 'base64');
-  return new NextResponse(buffer, {
-    headers: {
-      'Content-Type': 'audio/mpeg',
-      'Content-Length': String(buffer.length),
-      'Content-Disposition': `attachment; filename="forecast-${forecast.clientName.replace(/\s+/g, '-')}-${forecast.month}.mp3"`,
-      'Cache-Control': 'private, no-store',
-    },
-  });
+  // audioData is now a signed Storage URL — redirect to it
+  return NextResponse.redirect(forecast.audioData);
 }

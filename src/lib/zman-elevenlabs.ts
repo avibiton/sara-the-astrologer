@@ -13,14 +13,18 @@ export async function textToSpeech(text: string): Promise<Buffer> {
     voice_settings: {
       stability: 0.5,
       similarity_boost: 0.75,
-      style: 0.3,
-      use_speaker_boost: true,
     },
   });
 
   const chunks: Buffer[] = [];
-  for await (const chunk of stream) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  try {
+    for await (const chunk of stream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+  } catch (streamErr: unknown) {
+    const e = streamErr as { statusCode?: number; body?: unknown; message?: string };
+    const detail = e.body ? JSON.stringify(e.body) : e.message;
+    throw new Error(`ElevenLabs stream error (${e.statusCode ?? '?'}): ${detail}`);
   }
   return Buffer.concat(chunks);
 }
