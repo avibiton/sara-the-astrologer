@@ -62,6 +62,8 @@ type EditForm = {
   package: string;
   status: ZmanStatus;
   notes: string;
+  deliveryFormat: 'pdf' | 'whatsapp';
+  whatsappNumber: string;
 };
 
 export default function ZmanAdminDashboard({
@@ -99,7 +101,7 @@ export default function ZmanAdminDashboard({
 
   function openEdit(e: ZmanEnrollment) {
     setEditingId(e.id);
-    setEditForm({ name: e.name, email: e.email, package: e.package, status: e.status, notes: e.notes ?? '' });
+    setEditForm({ name: e.name, email: e.email, package: e.package, status: e.status, notes: e.notes ?? '', deliveryFormat: e.deliveryFormat, whatsappNumber: e.whatsappNumber ?? '' });
     setExpandedId(null);
   }
 
@@ -217,6 +219,33 @@ export default function ZmanAdminDashboard({
                   ))}
                 </select>
               </div>
+              <div>
+                <label className="block text-[#6B5A80] text-xs tracking-widest uppercase mb-1">Delivery</label>
+                <div className="flex gap-2">
+                  {(['pdf', 'whatsapp'] as const).map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => setEditForm((f) => f ? { ...f, deliveryFormat: fmt } : f)}
+                      className={`flex-1 py-2 text-xs tracking-[0.15em] uppercase border transition-all ${editForm.deliveryFormat === fmt ? 'bg-[#CBAA68]/10 border-[#CBAA68]/50 text-[#CBAA68]' : 'border-[#CBAA68]/20 text-[#6B5A80] hover:text-[#B8A8C7]'}`}
+                    >
+                      {fmt === 'pdf' ? 'Email PDF' : 'WhatsApp'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {editForm.deliveryFormat === 'whatsapp' && (
+                <div>
+                  <label className="block text-[#6B5A80] text-xs tracking-widest uppercase mb-1">WhatsApp Number</label>
+                  <input
+                    type="tel"
+                    value={editForm.whatsappNumber}
+                    onChange={(e) => setEditForm((f) => f ? { ...f, whatsappNumber: e.target.value } : f)}
+                    placeholder="+1234567890"
+                    className="w-full bg-[#090A1A] border border-[#CBAA68]/20 text-[#F6F0E7] px-3 py-2 text-sm focus:outline-none focus:border-[#CBAA68]/50"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block text-[#6B5A80] text-xs tracking-widest uppercase mb-1">Notes</label>
                 <textarea
@@ -370,7 +399,10 @@ export default function ZmanAdminDashboard({
                       >
                         <td className="px-4 py-3 text-[#6B5A80] text-xs">{fmt(e.createdAt)}</td>
                         <td className="px-4 py-3 text-[#F6F0E7]">{e.name}</td>
-                        <td className="px-4 py-3 text-[#B8A8C7]">{e.email}</td>
+                        <td className="px-4 py-3 text-[#B8A8C7]">
+                          {e.email}
+                          {e.deliveryFormat === 'whatsapp' && <span className="ml-2 text-[9px] text-green-500/70 tracking-[0.1em] uppercase">WA</span>}
+                        </td>
                         <td className="px-4 py-3 text-[#B8A8C7]">{packageName(e.package)}</td>
                         <td className="px-4 py-3 text-[#CBAA68]">${e.finalPrice}</td>
                         <td className="px-4 py-3 text-xs">

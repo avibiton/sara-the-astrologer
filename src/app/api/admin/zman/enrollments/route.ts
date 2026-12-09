@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   if (!isAuthenticated(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { id, status, notes, renewalDate, name, email, package: pkg } = await req.json();
+  const { id, status, notes, renewalDate, name, email, package: pkg, deliveryFormat, whatsappNumber } = await req.json();
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
 
   const updated = await enrollments.update(id, {
@@ -42,6 +42,8 @@ export async function PATCH(req: NextRequest) {
     ...(status ? { status } : {}),
     ...(notes !== undefined ? { notes } : {}),
     ...(renewalDate ? { renewalDate } : {}),
+    ...(deliveryFormat ? { deliveryFormat } : {}),
+    ...(whatsappNumber !== undefined ? { whatsappNumber } : {}),
     ...(status === 'active' ? {
       paymentConfirmedAt: new Date().toISOString(),
       activeSince: new Date().toISOString(),
