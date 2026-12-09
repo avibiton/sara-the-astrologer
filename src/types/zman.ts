@@ -92,6 +92,8 @@ export interface ZmanForecast {
   sentAt?: string;
   audioData?: string;
   audioDuration?: number;
+  deliveryFormat?: 'pdf' | 'whatsapp';
+  whatsappNumber?: string;
 }
 
 export interface ZmanPackageConfig {

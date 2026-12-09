@@ -54,6 +54,8 @@ export async function POST(req: NextRequest) {
         transits,
         draftText,
         status: 'draft',
+        deliveryFormat: enrollment.deliveryFormat,
+        whatsappNumber: enrollment.whatsappNumber,
       });
       results.push({ name: enrollment.name, id: forecast.id });
     } catch (err) {

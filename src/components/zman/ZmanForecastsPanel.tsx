@@ -185,6 +185,9 @@ export default function ZmanForecastsPanel({ forecasts: initialForecasts }: { fo
                   <span className="text-[#F6F0E7] text-sm">{f.clientName}</span>
                   <span className="text-[#6B5A80] text-xs ml-3">{f.clientEmail}</span>
                   <span className="text-[#4A3D5C] text-xs ml-3 capitalize">{f.clientPackage}</span>
+                  {f.deliveryFormat === 'whatsapp' && (
+                    <span className="text-[10px] ml-3 text-green-500/70 tracking-[0.1em] uppercase">WhatsApp</span>
+                  )}
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-[10px] tracking-[0.15em] uppercase ${STATUS_COLORS[f.status]}`}>
@@ -206,7 +209,26 @@ export default function ZmanForecastsPanel({ forecasts: initialForecasts }: { fo
                       Edit
                     </button>
                   )}
-                  {f.status !== 'sent' && (
+                  {f.status !== 'sent' && f.deliveryFormat === 'whatsapp' && f.whatsappNumber && (
+                    <>
+                      <a
+                        href={`https://wa.me/${f.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(editingId === f.id ? editText : f.draftText)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1 bg-green-900/40 border border-green-500/40 text-green-400 text-[10px] tracking-[0.15em] uppercase hover:bg-green-900/60 transition-all"
+                      >
+                        ↗ WhatsApp
+                      </a>
+                      <button
+                        onClick={() => handleSend(f)}
+                        disabled={sending === f.id}
+                        className="px-3 py-1 border border-[#4A3D5C] text-[#6B5A80] text-[10px] tracking-[0.15em] uppercase hover:text-[#B8A8C7] disabled:opacity-50 transition-all"
+                      >
+                        {sending === f.id ? '…' : '✓ Mark Sent'}
+                      </button>
+                    </>
+                  )}
+                  {f.status !== 'sent' && f.deliveryFormat !== 'whatsapp' && (
                     <button
                       onClick={() => handleSend(f)}
                       disabled={sending === f.id}
@@ -235,13 +257,33 @@ export default function ZmanForecastsPanel({ forecasts: initialForecasts }: { fo
                       <button onClick={() => saveEdit(f.id)} className="px-4 py-2 border border-[#CBAA68]/30 text-[#CBAA68] text-xs tracking-[0.15em] uppercase hover:bg-[#CBAA68]/10 transition-all">
                         Save Draft
                       </button>
-                      <button
-                        onClick={() => handleSend(f)}
-                        disabled={sending === f.id}
-                        className="px-4 py-2 bg-green-900/40 border border-green-500/40 text-green-400 text-xs tracking-[0.15em] uppercase hover:bg-green-900/60 disabled:opacity-50 transition-all"
-                      >
-                        {sending === f.id ? '…' : 'Approve & Send This'}
-                      </button>
+                      {f.deliveryFormat === 'whatsapp' && f.whatsappNumber ? (
+                        <>
+                          <a
+                            href={`https://wa.me/${f.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(editText)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-4 py-2 bg-green-900/40 border border-green-500/40 text-green-400 text-xs tracking-[0.15em] uppercase hover:bg-green-900/60 transition-all"
+                          >
+                            ↗ Open in WhatsApp
+                          </a>
+                          <button
+                            onClick={() => handleSend(f)}
+                            disabled={sending === f.id}
+                            className="px-4 py-2 border border-[#4A3D5C] text-[#6B5A80] text-xs tracking-[0.15em] uppercase hover:text-[#B8A8C7] disabled:opacity-50 transition-all"
+                          >
+                            {sending === f.id ? '…' : '✓ Mark Sent'}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          onClick={() => handleSend(f)}
+                          disabled={sending === f.id}
+                          className="px-4 py-2 bg-green-900/40 border border-green-500/40 text-green-400 text-xs tracking-[0.15em] uppercase hover:bg-green-900/60 disabled:opacity-50 transition-all"
+                        >
+                          {sending === f.id ? '…' : 'Approve & Send This'}
+                        </button>
+                      )}
                     </div>
                   </>
                 ) : (
